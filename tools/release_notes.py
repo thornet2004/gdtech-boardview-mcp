@@ -26,16 +26,42 @@ Instala-se ao lado do original, sem lhe mexer.
 | `GDTech_BoardView-*-x86_64.AppImage` | **Linux** — o programa; o servidor MCP corre do código (ver abaixo) |
 | `GDTech_BoardView_*.zip` | Windows e Linux — instala com um Python próprio e traz o código, o servidor MCP e o manual |
 
-### Ligar a um assistente de IA
+### Como se integra com a IA
 
-O instalador liga-se sozinho ao Claude Desktop, ao Claude Code, ao OpenCode e ao ChatGPT para computador (Codex)
-que encontrar. A
-qualquer momento, no programa: **Ferramentas → Ligar a assistente de IA...**. Depois reinicia o assistente e
-pede-lhe «abre o boardview».
+**1. Precisas de um destes quatro assistentes instalado no computador** (basta um):
 
-À mão, ou noutro assistente, é assim:
+| Assistente | Onde arranjar |
+|---|---|
+| Claude Desktop | https://claude.ai/download |
+| Claude Code | https://code.claude.com |
+| OpenCode | https://opencode.ai |
+| ChatGPT para computador (Codex) | https://chatgpt.com/codex |
 
-### Claude Code
+O ChatGPT do navegador (chatgpt.com) não serve: só aceita servidores remotos.
+
+**2. Instala o GDTech BoardView MCP** com o `GDTech_BoardView_MCP_Setup_*.exe`. No fim, com a opção «Ligar aos
+assistentes de IA instalados» marcada (vem assim), o instalador procura os quatro e liga-se sozinho a todos os
+que encontrar. Mostra uma janela a dizer a quais se ligou.
+
+**3. Fecha o assistente por completo e abre-o de novo**, para ele ver as ferramentas novas.
+
+**4. Pede-lhe «abre o boardview»**, carrega a placa na janela e conversa com ele sobre a reparação.
+
+**Ainda não tens nenhum assistente, ou instalaste um mais tarde?** Não faz mal: instala o programa na mesma e
+usa-o como um boardview normal. Quando tiveres o assistente instalado, abre o GDTech BoardView MCP e vai a
+**Ferramentas → Ligar a assistente de IA...** — faz a mesma ligação a qualquer momento, e podes repetir sempre
+que instalares outro. Se não encontrar nenhum, avisa que é preciso instalar um dos quatro.
+
+**O que a ligação altera:** acrescenta uma entrada chamada `boardview` à configuração de cada assistente e não
+mexe em mais nada. Antes de alterar um ficheiro guarda uma cópia ao lado (termina em `.antes-boardview.bak`).
+Ao desinstalar o programa, as entradas são retiradas.
+
+### Ligar à mão (opcional)
+
+Só é preciso se a ligação automática falhar, se usares a versão portátil, ou com outro assistente que aceite
+servidores MCP locais. O servidor é o `GDTech_BoardView_MCP.exe`, na pasta do programa.
+
+**Claude Code**
 
 ```
 claude mcp add --transport stdio --scope user boardview -- "{exe}"
@@ -43,7 +69,7 @@ claude mcp add --transport stdio --scope user boardview -- "{exe}"
 
 Confirma com `claude mcp list` ou, dentro do Claude Code, com `/mcp`.
 
-### OpenCode
+**OpenCode**
 
 ```
 opencode mcp add --global boardview -- "{exe}"
@@ -62,7 +88,7 @@ Ou no `opencode.json`:
 }}
 ```
 
-### Claude Desktop
+**Claude Desktop**
 
 Definições → Programador → Editar configuração, e reiniciar a aplicação:
 
@@ -74,7 +100,7 @@ Definições → Programador → Editar configuração, e reiniciar a aplicaçã
 }}
 ```
 
-### ChatGPT para computador / Codex
+**ChatGPT para computador / Codex**
 
 No `~/.codex/config.toml` (partilhado pela aplicação ChatGPT do computador, pelo Codex CLI e pela extensão):
 
@@ -86,10 +112,9 @@ args = []
 
 O ChatGPT do navegador não serve: só aceita servidores MCP remotos.
 
-### Depois de ligar
+### O que lhe podes pedir
 
-Pede ao assistente «abre o boardview». Carrega a placa na janela e fala com ele como com um colega
-de bancada: «tenho curto na NVVDD, por onde começo?», «o que é o U7?», «mostra-me isto no esquema».
+Fala com ele como com um colega de bancada: «tenho curto na NVVDD, por onde começo?», «o que é o U7?», «mostra-me isto no esquema».
 
 No Menu Iniciar, **GDTech BoardView MCP → Ligar a um assistente de IA** mostra estes exemplos com o caminho certo
 da tua máquina. O guia completo, com Linux e resolução de problemas, está em
