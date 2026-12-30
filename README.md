@@ -91,7 +91,8 @@ curto, aponta e marca peças na placa e guarda notas.
 - `gdboard/bridge.py` — a ponte, dentro do programa. Canal local só do utilizador atual (named pipe
   `GDTechBoardView-ponte` no Windows, socket de domínio no Linux); nada sai da máquina. Uma linha JSON por
   pedido. Desligar: variável de ambiente `GDBOARD_PONTE=0`.
-- `mcp/servidor.py` — servidor MCP (stdio, só biblioteca padrão do Python) com 19 ferramentas `boardview_*`.
+- `mcp/servidor.py` — servidor MCP (stdio, só biblioteca padrão do Python) com 23 ferramentas `boardview_*`.
+- `gdboard/schematic.py` — leitura do esquema em PDF para o assistente: procura, texto de cada página e imagem (página inteira ou recorte à volta de um componente ou rede). Ferramentas `boardview_esquema`, `boardview_esquema_procurar`, `boardview_esquema_pagina` e `boardview_esquema_imagem`.
   Abre o programa se for preciso (`GDBOARD_EXE` indica o executável; senão procura-o ao lado).
 - `ferramenta.json` (na raiz) — manifesto para a MeisterCode: a pasta do projeto instala-se como ferramenta.
 

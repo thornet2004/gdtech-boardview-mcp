@@ -24,7 +24,7 @@ import time
 PIPE = "GDTechBoardView-ponte"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-VERSION = "1.0"
+VERSION = "1.1"
 WINDOWS = os.name == "nt"
 
 
@@ -200,6 +200,10 @@ TOOLS = [
     _tool("boardview_nota", "nota", "Escreve ou apaga a nota de um componente (fica guardada e aparece na placa). Registar o que o utilizador mediu ou trocou.", {"componente": S, "etiqueta": {**S, "enum": ["Trocado", "Suspeito", "Verificar", "OK", "Nota"]}, "texto": S, "apagar": B_}, ["componente"]),
     _tool("boardview_verificado", "verificado", "Marca (ou desmarca) um componente como já medido no caçar curto.", {"componente": S, "sim": B_}, ["componente"]),
     _tool("boardview_comparar", "comparar", "Diferenças entre a placa à vista e outro boardview (outra revisão da mesma placa).", {"ficheiro": S, "max": I}, ["ficheiro"]),
+    _tool("boardview_esquema", "esquema", "O esquema elétrico (PDF) da placa à vista: ficheiro e número de páginas. Com «ficheiro» liga um PDF à placa; «mostrar» abre a janela do esquema ao utilizador; «pagina» salta para essa página. Chamar antes das outras ferramentas do esquema.", {"ficheiro": {**S, "description": "Caminho do PDF do esquema. Opcional."}, "mostrar": B_, "pagina": I}),
+    _tool("boardview_esquema_procurar", "esquema_procurar", "Procura um componente (U7), uma rede (NVVDD) ou qualquer texto no esquema: em que páginas aparece, quantas vezes e as linhas de texto. Salta para a primeira ocorrência na janela do esquema do utilizador.", {"texto": S, "max": I, "mostrar": B_}, ["texto"]),
+    _tool("boardview_esquema_pagina", "esquema_pagina", "O texto de uma página do esquema (referências, valores, nomes de sinais, notas) e os componentes e redes da placa que lá aparecem. Texto longo vem em partes: continuar com «a_partir_de».", {"pagina": I, "a_partir_de": I, "max": I}, ["pagina"]),
+    _tool("boardview_esquema_imagem", "esquema_imagem", "Imagem de uma página do esquema, para ver o desenho do circuito. Sem «em_torno_de» vem a página inteira (boa para a visão geral); com «em_torno_de» (um componente ou rede) vem um recorte ampliado centrado nesse texto, onde se leem valores e ligações. «zoom» maior que 1 aproxima.", {"pagina": I, "em_torno_de": S, "zoom": {"type": "number"}, "ocorrencia": I}, ["pagina"]),
     _tool("boardview_aba", "aba", "Muda para outra aba (outra placa aberta); o número vem de boardview_estado.", {"aba": I}, ["aba"]),
 ]
 BY_NAME = {tool["name"]: tool for tool in TOOLS}
@@ -239,7 +243,11 @@ def answer(method, params):
     if method == "tools/call":
         try:
             result = call((params or {}).get("name"), (params or {}).get("arguments") or {})
-            return {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}], "isError": False}
+            content = []
+            if isinstance(result, dict) and "imagem_png" in result:       # a imagem vai como imagem, não como texto
+                content.append({"type": "image", "data": result.pop("imagem_png"), "mimeType": "image/png"})
+            content.insert(0, {"type": "text", "text": json.dumps(result, ensure_ascii=False)})
+            return {"content": content, "isError": False}
         except Failure as exc:
             return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
         except Exception as exc:  # noqa

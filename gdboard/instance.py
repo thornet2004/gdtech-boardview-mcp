@@ -7,7 +7,9 @@ import os
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
-SERVER_NAME = "GDTechBoardView-instancia"
+# nome próprio desta cópia (com ponte): assim convive com o GDTech BoardView original aberto ao mesmo tempo,
+# em vez de lhe entregar os ficheiros e fechar
+SERVER_NAME = "GDTechBoardView-ponte-instancia"
 
 
 def send_to_running(paths) -> bool:

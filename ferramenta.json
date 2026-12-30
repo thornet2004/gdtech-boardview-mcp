@@ -12,5 +12,5 @@
     "cwd": "${tool_dir}",
     "env": {"PYTHONIOENCODING": "utf-8"}
   },
-  "package_version": "3.3.2 + ponte 1.0"
+  "package_version": "3.3.2 + ponte 1.1"
 }

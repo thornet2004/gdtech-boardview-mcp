@@ -168,3 +168,91 @@ def test_mcp_server_tools_match_bridge(monkeypatch):
     result = servidor.answer("tools/call", {"name": "boardview_estado", "arguments": {}})
     assert result["isError"] and "boardview_abrir" in result["content"][0]["text"]
     assert servidor.answer("tools/call", {"name": "outra", "arguments": {}})["isError"]
+
+
+# ---------------------------------------------------------------------------------------- esquema (PDF)
+MANUAL = os.path.join(ROOT, "docs", "Manual do GDTech BoardView.pdf")
+
+
+class PdfWindow:
+    """Janela do esquema de faz-de-conta: regista o que lhe pedem."""
+    def __init__(self):
+        self.shown, self.found, self.page, self.visible = "", [], None, False
+        self.view = types.SimpleNamespace(go_page=lambda i: setattr(self, "page", i))
+
+    def isVisible(self):
+        return self.visible
+
+    def show_doc_pdf(self, path):
+        self.shown = path
+
+    def show(self):
+        self.visible = True
+
+    def raise_(self):
+        pass
+
+    def find(self, term, kind="part"):
+        self.found.append((term, kind))
+
+
+def with_pdf_window(bridge):
+    win = PdfWindow()
+    bridge.w.pdf_win = None
+    bridge.w._schematic_window = lambda: (setattr(bridge.w, "pdf_win", win), win)[1]
+    bridge.w._pdf_chosen = lambda path: setattr(bridge.w.current, "pdf_path", path)
+    return win
+
+
+def test_schematic_reads_searches_and_draws():
+    pytest.importorskip("pypdfium2")
+    import base64
+    from gdboard import schematic as S
+    doc = S.get(MANUAL)
+    assert doc.pages > 5 and S.get(MANUAL) is doc
+    found = doc.search("esquema")
+    assert found["ocorrencias"] >= found["paginas_com_ocorrencias"] >= 2 and found["paginas"][0]["linhas"]
+    assert doc.search("zzzznada")["ocorrencias"] == 0
+    assert "nota" in doc.search("esquem")                       # só dentro de outras palavras
+    page = doc.page(0, 0, 200, {"GDTECH": "GDTech"}, {})
+    assert page["pagina"] == 1 and "GDTech" in page["texto"] and page["componentes"] == ["GDTech"]
+    long = doc.page(found["paginas"][0]["pagina"] - 1, 0, 200)
+    assert len(long["texto"]) == 200 and long["continua_em"] == 200
+    whole = doc.image(1)
+    data = base64.b64decode(whole["imagem_png"])
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and max(whole["largura"], whole["altura"]) == S.MAX_SIDE and not whole["recorte"]
+    assert len(data) <= S.MAX_IMAGE_BYTES
+    crop = doc.image(found["paginas"][0]["pagina"] - 1, around="esquema")
+    assert crop["recorte"] and (crop["largura"], crop["altura"]) == S.REGION
+    with pytest.raises(S.SchematicError):
+        doc.image(0, around="zzzznada")
+    with pytest.raises(S.SchematicError):
+        doc.page_number(999)
+
+
+def test_schematic_commands(bridge):
+    pytest.importorskip("pypdfium2")
+    win = with_pdf_window(bridge)
+    assert "a_seguir" in ask(bridge, "esquema")["result"]                       # ainda sem PDF
+    assert "não tem esquema" in ask(bridge, "esquema_procurar", texto="x")["error"]
+    assert "Não encontro" in ask(bridge, "esquema", ficheiro="nao-existe.pdf")["error"]
+    state = ask(bridge, "esquema", ficheiro=MANUAL)["result"]
+    assert state["paginas"] > 5 and state["janela_aberta"] and win.shown == os.path.abspath(MANUAL)
+    assert ask(bridge, "esquema", pagina=3)["result"]["pagina_a_vista"] == 3 and win.page == 2
+    found = ask(bridge, "esquema_procurar", texto="esquema")["result"]
+    assert found["mostrado_na_janela"] and win.found == [("esquema", "text")]
+    ask(bridge, "esquema_procurar", texto="esquema", mostrar=False)
+    assert len(win.found) == 1
+    assert ask(bridge, "esquema_pagina", pagina=1)["result"]["componentes"] == []
+    assert "páginas" in ask(bridge, "esquema_pagina", pagina=99)["error"]
+    assert ask(bridge, "esquema_imagem", pagina=1)["result"]["imagem_png"]
+    home = B.Bridge(Window(None, board=False))
+    assert "Abre primeiro" in ask(home, "esquema")["error"]
+
+
+def test_mcp_server_returns_images_as_images(monkeypatch):
+    import servidor
+    monkeypatch.setattr(servidor, "bridge", lambda cmd, args=None, timeout=20.0: {"pagina": 1, "imagem_png": "QUJD"})
+    result = servidor.answer("tools/call", {"name": "boardview_esquema_imagem", "arguments": {"pagina": 1}})
+    assert [part["type"] for part in result["content"]] == ["text", "image"]
+    assert result["content"][1] == {"type": "image", "data": "QUJD", "mimeType": "image/png"} and "QUJD" not in result["content"][0]["text"]

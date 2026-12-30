@@ -516,6 +516,102 @@ class Bridge:
         self.w._notes_changed(d)
         return {"componente": name, "verificado": on}
 
+    # ---------------------------------------------------------------- esquema (PDF)
+    def _pdf_tab(self):
+        d = self.w.current_doc()
+        if d is None or getattr(d, "is_home", False):
+            raise BridgeError("Abre primeiro o boardview da placa; o esquema fica ligado à aba dela.")
+        return d
+
+    def _schematic(self):
+        from . import schematic
+        d = self._pdf_tab()
+        if not d.pdf_path or not os.path.isfile(d.pdf_path):
+            raise BridgeError("Esta placa ainda não tem esquema. Pede o PDF ao utilizador (F4 na janela) ou indica-o no comando «esquema» com «ficheiro».")
+        try:
+            return d, schematic, schematic.get(d.pdf_path)
+        except schematic.SchematicError as exc:
+            raise BridgeError(str(exc)) from None
+
+    def _schematic_window(self, d, show=True):
+        """A janela do esquema com o PDF da aba (aberta se «show»). None se o programa não a conseguir abrir."""
+        w = self.w.pdf_win
+        if w is None or not w.isVisible():
+            if not show:
+                return None
+            w = self.w._schematic_window()
+            if w is None:
+                return None
+        w.show_doc_pdf(d.pdf_path)
+        if show:
+            w.show()
+            w.raise_()
+        return w
+
+    def cmd_esquema(self, args):
+        """O esquema (PDF) da placa à vista: ficheiro e páginas. «ficheiro» liga um PDF à placa; «mostrar» abre a
+        janela do esquema; «pagina» salta para essa página."""
+        from . import schematic
+        d = self._pdf_tab()
+        path = str(args.get("ficheiro") or "").strip()
+        if path:
+            if not os.path.isfile(path) or not path.lower().endswith(".pdf"):
+                raise BridgeError(f"Não encontro o PDF {path}.")
+            self.w._pdf_chosen(os.path.abspath(path))
+        if not d.pdf_path or not os.path.isfile(d.pdf_path):
+            return {"ficheiro": "", "a_seguir": "Esta placa não tem esquema ligado. Pede o PDF ao utilizador (F4 na janela do BoardView) ou passa «ficheiro»."}
+        try:
+            doc = schematic.get(d.pdf_path)
+            page = doc.page_number(args["pagina"]) if args.get("pagina") is not None else None
+        except schematic.SchematicError as exc:
+            raise BridgeError(str(exc)) from None
+        show = bool(args.get("mostrar")) or page is not None or bool(path)
+        w = self._schematic_window(d, show)
+        if w is not None and page is not None:
+            w.view.go_page(page)
+        out = {"ficheiro": d.pdf_path, "paginas": doc.pages, "janela_aberta": bool(w is not None and w.isVisible())}
+        if page is not None:
+            out["pagina_a_vista"] = page + 1
+        return out
+
+    def cmd_esquema_procurar(self, args):
+        """Procura um componente, uma rede ou um texto no esquema: páginas, quantas vezes e as linhas onde está.
+        Com «mostrar» (por omissão) salta para a primeira ocorrência na janela do esquema."""
+        d, schematic, doc = self._schematic()
+        try:
+            out = doc.search(str(args.get("texto") or ""), limit=int(args.get("max") or 30))
+        except schematic.SchematicError as exc:
+            raise BridgeError(str(exc)) from None
+        if out["ocorrencias"] and args.get("mostrar", True):
+            w = self._schematic_window(d, True)
+            if w is not None:
+                w.find(out["texto"], "text")
+                out["mostrado_na_janela"] = True
+        return out
+
+    def cmd_esquema_pagina(self, args):
+        """O texto de uma página do esquema e os componentes e redes da placa que lá aparecem."""
+        d, schematic, doc = self._schematic()
+        names = nets = None
+        if d.board is not None:
+            names = {p.name.upper(): p.name for p in d.board.parts}
+            nets = {n.upper(): n for i, n in enumerate(d.board.nets) if n and len(n) > 2 and not d.board.net_is_gnd[i]}
+        try:
+            return doc.page(doc.page_number(args.get("pagina")), int(args.get("a_partir_de") or 0), int(args.get("max") or 6000), names, nets)
+        except schematic.SchematicError as exc:
+            raise BridgeError(str(exc)) from None
+
+    def cmd_esquema_imagem(self, args):
+        """Imagem (PNG) de uma página do esquema, inteira ou recortada à volta de um texto («em_torno_de»)."""
+        d, schematic, doc = self._schematic()
+        try:
+            return doc.image(doc.page_number(args.get("pagina")), str(args.get("em_torno_de") or "").strip(),
+                             args.get("zoom") or 1.0, args.get("ocorrencia") or 1)
+        except (TypeError, ValueError):
+            raise BridgeError("O zoom tem de ser um número (1 é o normal).") from None
+        except schematic.SchematicError as exc:
+            raise BridgeError(str(exc)) from None
+
     # ---------------------------------------------------------------- abrir / abas
     def cmd_abrir(self, args):
         """Abre um boardview (ou um PDF de esquema) na janela. O carregamento é em segundo plano: confirmar com «estado»."""
