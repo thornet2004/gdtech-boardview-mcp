@@ -1857,6 +1857,11 @@ def main():
     if server is not None:
         server.filesReceived.connect(lambda paths: (w.open_paths(paths), w.showNormal() if w.isMinimized() else None,
                                                     w.raise_(), w.activateWindow()))
+    try:                                              # ponte para assistentes (MCP); GDBOARD_PONTE=0 desliga
+        from .bridge import start as start_bridge
+        w._bridge = start_bridge(w)
+    except Exception:  # noqa — sem a ponte o programa segue como antes
+        w._bridge = None
     if files:
         w.open_paths(files)
     elif w.prefs.get("reopen_last_tabs", False):

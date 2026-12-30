@@ -82,6 +82,22 @@ As chaves padrão já vêm no programa; **Arquivo → Chaves de descriptografia*
 Os arquivos são reconhecidos pelo **conteúdo**, não pela extensão. Arquivos FZ/CAE com uma chave diferente da
 padrão: **Arquivo → Chaves de descriptografia**.
 
+## Assistente de IA (ponte MCP)
+
+Esta cópia traz uma **ponte** para um assistente de IA acompanhar a reparação na janela aberta: ele vê a placa
+e o que está selecionado, consulta componentes e redes, segue linhas de alimentação, monta a lista do caçar
+curto, aponta e marca peças na placa e guarda notas.
+
+- `gdboard/bridge.py` — a ponte, dentro do programa. Canal local só do utilizador atual (named pipe
+  `GDTechBoardView-ponte` no Windows, socket de domínio no Linux); nada sai da máquina. Uma linha JSON por
+  pedido. Desligar: variável de ambiente `GDBOARD_PONTE=0`.
+- `mcp/servidor.py` — servidor MCP (stdio, só biblioteca padrão do Python) com 19 ferramentas `boardview_*`.
+  Abre o programa se for preciso (`GDBOARD_EXE` indica o executável; senão procura-o ao lado).
+- `ferramenta.json` (na raiz) — manifesto para a MeisterCode: a pasta do projeto instala-se como ferramenta.
+
+Qualquer cliente MCP serve: `{"command": "python", "args": ["<pasta>/mcp/servidor.py"]}`.
+Ensaio à mão: `python mcp/servidor.py estado` ou `python mcp/servidor.py componente "{\"nome\": \"U1\"}"`.
+
 ## Atalhos principais
 
 | Tecla | Ação |

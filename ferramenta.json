@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "GDTech BoardView",
+  "description": "Boardview para reparação de placas (gráficas, motherboards, portáteis). O modelo abre o programa, vê a placa e a seleção do utilizador, consulta componentes e redes, segue linhas de alimentação, monta a lista do caçar curto, aponta e marca peças na janela e guarda notas da reparação. Começar por boardview_abrir.",
+  "source": "https://github.com/GDTechinfo/gdtech-boardview",
+  "enabled": true,
+  "approval": "auto",
+  "server": {
+    "transport": "stdio",
+    "command": "${python}",
+    "args": ["-u", "${tool_dir}/mcp/servidor.py"],
+    "cwd": "${tool_dir}",
+    "env": {"PYTHONIOENCODING": "utf-8"}
+  },
+  "package_version": "3.3.2 + ponte 1.0"
+}
