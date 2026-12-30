@@ -125,6 +125,9 @@ def launch(path=""):
         raise Failure("Não encontro o GDTech BoardView. Indica o executável na variável GDBOARD_EXE.")
     env = dict(os.environ)
     env.pop("GDBOARD_PONTE", None)
+    shared = os.path.join(os.path.dirname(ROOT), "_Runtime", "site-packages")
+    if command[0] == sys.executable and os.path.isdir(shared):   # instalado como ferramenta da MeisterCode: o PySide6 está no ambiente partilhado
+        env["PYTHONPATH"] = os.pathsep.join(p for p in (shared, env.get("PYTHONPATH", "")) if p)
     options = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, cwd=os.path.dirname(command[-1]))
     line = command + ([path] if path else [])
     if WINDOWS:
