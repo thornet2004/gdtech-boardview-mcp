@@ -33,7 +33,7 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           # portátil: o programa e o servidor MCP têm de ficar na mesma pasta
           Compress-Archive -Path dist\GDTech_BoardView.exe, dist\GDTech_BoardView_MCP.exe, docs\LIGAR-A-IA.md -DestinationPath "out\GDTech_BoardView_MCP_${ver}_portatil.zip"
-          Copy-Item "installer\Output\GDTech_BoardView_MCP_Setup_$ver.exe" out\
+          Copy-Item "dist\GDTech_BoardView_MCP_Setup_$ver.exe" out\
       - uses: actions/upload-artifact@v4
         with:
           name: windows

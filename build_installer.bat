@@ -21,7 +21,7 @@ if not defined ISCC (
 if errorlevel 1 goto erro
 echo.
 echo Pronto:
-echo   installer\Output\GDTech_BoardView_MCP_Setup_%VER%.exe
+echo   dist\GDTech_BoardView_MCP_Setup_%VER%.exe
 pause
 exit /b 0
 :erro

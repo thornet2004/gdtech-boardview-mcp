@@ -168,7 +168,7 @@ O `run.sh` cria um ambiente (`.venv`) e instala as bibliotecas de `requirements.
 | O quê | Como |
 |---|---|
 | `.exe` (Windows) | `build_exe.bat` → `dist/GDTech_BoardView.exe` |
-| Instalador (Windows) | `build_installer.bat` (precisa do [Inno Setup 6](https://jrsoftware.org/isdl.php)) → `installer/Output/` |
+| Instalador (Windows) | `build_installer.bat` (precisa do [Inno Setup 6](https://jrsoftware.org/isdl.php)) → `dist/` (ao lado dos executáveis) |
 | `.AppImage` (Linux) | `pip install -r requirements.txt pyinstaller`, `python tools/build_exe.py`, `tools/build_appimage.sh` → `builds/` |
 | `.zip` com os instaladores | `python tools/build_release.py` → `builds/` |
 
