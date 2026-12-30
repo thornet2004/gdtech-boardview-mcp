@@ -23,7 +23,8 @@ os.makedirs(OUT_DIR, exist_ok=True)
 OUT = os.path.join(OUT_DIR, f"GDTech_BoardView_{VER}.zip")
 
 PROGRAM = ["gdboard", "gdtech_boardview.py", "gdtech_boardview.ico", "gdtech_boardview.png", "requirements.txt",
-           "run.bat", "run.sh", "README.md", "LICENSE", "THIRD_PARTY.md", "instalador", "icon"]
+           "run.bat", "run.sh", "README.md", "LICENSE", "THIRD_PARTY.md", "instalador", "icon",
+           "mcp", "ferramenta.json", os.path.join("docs", "LIGAR-A-IA.md")]
 SKIP_DIRS = {"__pycache__"}
 LINUX_LAUNCHER = """#!/usr/bin/env bash
 # GDTech BoardView - instalar no Linux (Mint, Ubuntu...). Dois cliques -> "Executar no terminal".

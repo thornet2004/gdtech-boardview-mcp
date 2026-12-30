@@ -1,18 +1,78 @@
-"""Imprime as notas do release do GitHub (a versão e a tabela de downloads)."""
+"""Imprime as notas do release do GitHub: o que é, os downloads e como ligar a um assistente de IA."""
 import os
-import re
+import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-ver = re.search(r'APP_VERSION\s*=\s*"([^"]+)"',
-                open(os.path.join(ROOT, "gdboard", "main.py"), encoding="utf-8").read()).group(1)
-print(f"""GDTech BoardView {ver}
+sys.path.insert(0, os.path.dirname(__file__))
+from get_version import version  # noqa: E402
+
+ver = version()
+exe = r"C:\Program Files\GDTech BoardView MCP\GDTech_BoardView_MCP.exe"
+json_exe = exe.replace("\\", "\\\\")
+print(f"""GDTech BoardView MCP {ver}
+
+O GDTech BoardView (visualizador de boardviews para reparação de placas) com uma ponte para assistentes de IA.
+O assistente abre o programa, vê a placa e o que tens selecionado, segue alimentações, monta a lista do caçar
+curto, lê o esquema em PDF, aponta peças na tua janela e guarda notas da reparação. São 23 ferramentas MCP.
+
+Baseado no [GDTech BoardView](https://github.com/GDTechinfo/gdtech-boardview) de GDTech Informática (licença MIT).
+Instala-se ao lado do original, sem lhe mexer.
 
 ### Downloads
 
 | Arquivo | Para quem |
 |---|---|
-| `GDTech_BoardView_Setup_*.exe` | **Windows** — instalador (atalhos, "Abrir com" dos boardviews) |
-| `GDTech_BoardView_*_portatil.exe` | Windows — roda direto, sem instalar |
-| `GDTech_BoardView-*-x86_64.AppImage` | **Linux** — dê permissão de execução e abra (Mint, Ubuntu, Debian, Fedora...) |
-| `GDTech_BoardView_*.zip` | Windows e Linux — instala com um Python próprio (INSTALAR.bat / INSTALAR_LINUX.sh) e traz o manual em PDF |
+| `GDTech_BoardView_MCP_Setup_*.exe` | **Windows** — instalador: o programa e o servidor MCP na mesma pasta |
+| `GDTech_BoardView_MCP_*_portatil.zip` | Windows — sem instalar: extrai os dois `.exe` para a mesma pasta |
+| `GDTech_BoardView-*-x86_64.AppImage` | **Linux** — o programa; o servidor MCP corre do código (ver abaixo) |
+| `GDTech_BoardView_*.zip` | Windows e Linux — instala com um Python próprio e traz o código, o servidor MCP e o manual |
+
+### Ligar ao Claude Code
+
+```
+claude mcp add --transport stdio --scope user boardview -- "{exe}"
+```
+
+Confirma com `claude mcp list` ou, dentro do Claude Code, com `/mcp`.
+
+### Ligar ao OpenCode
+
+```
+opencode mcp add --global boardview -- "{exe}"
+```
+
+Ou no `opencode.json`:
+
+```json
+{{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {{
+    "servers": {{
+      "boardview": {{ "type": "local", "command": ["{json_exe}"] }}
+    }}
+  }}
+}}
+```
+
+### Ligar ao Claude Desktop
+
+Definições → Programador → Editar configuração, e reiniciar a aplicação:
+
+```json
+{{
+  "mcpServers": {{
+    "boardview": {{ "command": "{json_exe}", "args": [] }}
+  }}
+}}
+```
+
+### Depois de ligar
+
+Reinicia o assistente e pede-lhe «abre o boardview». Carrega a placa na janela e fala com ele como com um colega
+de bancada: «tenho curto na NVVDD, por onde começo?», «o que é o U7?», «mostra-me isto no esquema».
+
+No Menu Iniciar, **GDTech BoardView MCP → Ligar a um assistente de IA** mostra estes exemplos com o caminho certo
+da tua máquina. O guia completo, com Linux e resolução de problemas, está em
+[docs/LIGAR-A-IA.md](https://github.com/thornet2004/gdtech-boardview-mcp/blob/main/docs/LIGAR-A-IA.md).
+
+Tudo corre na tua máquina; o que o assistente lê da placa e do esquema segue para o serviço de IA que usares.
 """)

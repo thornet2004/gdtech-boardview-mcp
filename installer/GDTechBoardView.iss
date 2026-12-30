@@ -1,27 +1,30 @@
-; Instalador do GDTech BoardView (Inno Setup 6) — gerado pelo build_installer.bat
+; Instalador do GDTech BoardView MCP (Inno Setup 6) — gerado pelo build_installer.bat
+; Edição com ponte para assistentes de IA. Tem identidade própria (AppId, pasta, tipo de ficheiro): instala-se ao lado
+; do GDTech BoardView original sem lhe mexer.
 ; Não precisa de administrador: instala só para o usuário (ou para todos, se escolher).
 
 #ifndef MyAppVersion
   #define MyAppVersion "0.0"
 #endif
-#define MyAppName "GDTech BoardView"
+#define MyAppName "GDTech BoardView MCP"
+#define MyMcpExe "GDTech_BoardView_MCP.exe"
 #define MyAppExe "GDTech_BoardView.exe"
-#define MyProgId "GDTechBoardView.Boardview"
+#define MyProgId "GDTechBoardViewMCP.Boardview"
 
 [Setup]
-AppId={{6F2C7A31-9D4E-4B8A-B7E2-5C1D0A9F3E21}
+AppId={{B3E19C54-2A7F-4D61-9C0B-7E4A51F8D2C6}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
-AppPublisher=GDTech Informática
-AppPublisherURL=https://youtube.com/GDTechinformatica
-DefaultDirName={autopf}\GDTech BoardView
-DefaultGroupName=GDTech BoardView
+AppPublisher=thornet2004 (base: GDTech Informática)
+AppPublisherURL=https://github.com/thornet2004/gdtech-boardview-mcp
+DefaultDirName={autopf}\GDTech BoardView MCP
+DefaultGroupName=GDTech BoardView MCP
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=Output
-OutputBaseFilename=GDTech_BoardView_Setup_{#MyAppVersion}
+OutputBaseFilename=GDTech_BoardView_MCP_Setup_{#MyAppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -35,15 +38,20 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos:"
-Name: "assoc"; Description: "Abrir boardviews (.tvw, .fz, .bdv, .bvr, .cae, .cst, .bv…) com o GDTech BoardView"; GroupDescription: "Arquivos:"
+Name: "assoc"; Description: "Abrir boardviews (.tvw, .fz, .bdv, .bvr, .cae, .cst, .bv…) com o GDTech BoardView MCP"; GroupDescription: "Arquivos:"; Flags: unchecked
 Name: "openwith"; Description: "Mostrar no ""Abrir com"" também para .brd, .cad, .pcb, .asc (sem trocar o programa padrão)"; GroupDescription: "Arquivos:"
 
 [Files]
 Source: "..\dist\{#MyAppExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\{#MyMcpExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\LIGAR-A-IA.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"
+Name: "{group}\Ligar a um assistente de IA (instruções)"; Filename: "{app}\{#MyMcpExe}"
 Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon
 
@@ -75,4 +83,5 @@ Root: HKA; Subkey: "Software\Classes\{#MyProgId}\shell\open\command"; ValueType:
 
 [Run]
 ; abre o programa no fim da instalação
-Filename: "{app}\{#MyAppExe}"; Description: "Abrir o GDTech BoardView"; Flags: nowait postinstall
+Filename: "{app}\{#MyAppExe}"; Description: "Abrir o GDTech BoardView MCP"; Flags: nowait postinstall
+Filename: "{app}\{#MyMcpExe}"; Description: "Ver como ligar a um assistente de IA (Claude, OpenCode…)"; Flags: nowait postinstall unchecked

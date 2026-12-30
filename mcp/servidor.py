@@ -22,7 +22,8 @@ import threading
 import time
 
 PIPE = "GDTechBoardView-ponte"
-HERE = os.path.dirname(os.path.abspath(__file__))
+FROZEN = bool(getattr(sys, "frozen", False))          # empacotado (GDTech_BoardView_MCP.exe), ao lado do programa
+HERE = os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__))
 ROOT = os.path.dirname(HERE)
 VERSION = "1.1"
 WINDOWS = os.name == "nt"
@@ -108,7 +109,8 @@ def program():
         return [exe]
     for folder in (HERE, ROOT, os.path.join(ROOT, "dist")):
         found = sorted(p for p in glob.glob(os.path.join(folder, "GDTech_BoardView*")) if os.path.isfile(p)
-                       and (p.lower().endswith((".exe", ".appimage")) and "setup" not in os.path.basename(p).lower()))
+                       and p.lower().endswith((".exe", ".appimage"))
+                       and not any(word in os.path.basename(p).lower() for word in ("setup", "_mcp")))
         if found:
             return [found[-1]]
     script = os.path.join(ROOT, "gdtech_boardview.py")
@@ -276,8 +278,46 @@ def serve():
         stdout.flush()
 
 
+def own_command():
+    """Como um cliente MCP deve chamar este servidor nesta máquina."""
+    return [sys.executable] if FROZEN else [sys.executable, "-u", os.path.abspath(__file__)]
+
+
+def config_text():
+    """Instruções prontas a copiar para ligar o servidor aos assistentes mais comuns."""
+    command = own_command()
+    quoted = " ".join('"%s"' % part if " " in part else part for part in command)
+    desktop = json.dumps({"mcpServers": {"boardview": {"command": command[0], "args": command[1:]}}}, indent=2, ensure_ascii=False)
+    opencode = json.dumps({"$schema": "https://opencode.ai/config.json",
+                           "mcp": {"servers": {"boardview": {"type": "local", "command": command}}}}, indent=2, ensure_ascii=False)
+    return f"""GDTech BoardView — servidor MCP {VERSION} ({len(TOOLS)} ferramentas)
+
+Este programa liga um assistente de IA ao GDTech BoardView. Não se usa sozinho: é o assistente que o chama.
+
+Claude Code (um comando, vale para todos os projetos):
+  claude mcp add --transport stdio --scope user boardview -- {quoted}
+  (confirmar com: claude mcp list)
+
+Claude Desktop (Definições > Programador > Editar configuração) e qualquer cliente com «mcpServers»:
+{desktop}
+
+OpenCode (um comando; sem --global fica só no projeto atual):
+  opencode mcp add --global boardview -- {quoted}
+ou à mão, no opencode.json do projeto ou no global (~/.config/opencode/opencode.json):
+{opencode}
+
+Depois de ligar, reinicia o assistente e pede-lhe: «abre o boardview».
+"""
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 1 and sys.argv[1].lstrip("-") in ("config", "ajuda", "help", "h"):
+        sys.stdout.buffer.write(config_text().encode("utf-8"))
+    elif len(sys.argv) == 1 and sys.stdin is not None and sys.stdin.isatty():   # aberto com dois cliques, não por um assistente
+        sys.stdout.buffer.write(config_text().encode(sys.stdout.encoding or "utf-8", "replace"))
+        if FROZEN:
+            input("\nEnter para fechar...")
+    elif len(sys.argv) > 1:
         try:
             arguments = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
             output = call("boardview_" + sys.argv[1], arguments)

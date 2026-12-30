@@ -31,8 +31,9 @@ jobs:
           & $iscc "/DMyAppVersion=$ver" installer\GDTechBoardView.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item dist\GDTech_BoardView.exe "out\GDTech_BoardView_${ver}_portatil.exe"
-          Copy-Item "installer\Output\GDTech_BoardView_Setup_$ver.exe" out\
+          # portátil: o programa e o servidor MCP têm de ficar na mesma pasta
+          Compress-Archive -Path dist\GDTech_BoardView.exe, dist\GDTech_BoardView_MCP.exe, docs\LIGAR-A-IA.md -DestinationPath "out\GDTech_BoardView_MCP_${ver}_portatil.zip"
+          Copy-Item "installer\Output\GDTech_BoardView_MCP_Setup_$ver.exe" out\
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -93,7 +94,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.v.outputs.ver) }}
-          name: GDTech BoardView ${{ steps.v.outputs.ver }}
+          name: GDTech BoardView MCP ${{ steps.v.outputs.ver }}
           body_path: artefatos/NOTAS.md
           files: |
             artefatos/*.exe

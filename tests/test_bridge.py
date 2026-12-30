@@ -256,3 +256,14 @@ def test_mcp_server_returns_images_as_images(monkeypatch):
     result = servidor.answer("tools/call", {"name": "boardview_esquema_imagem", "arguments": {"pagina": 1}})
     assert [part["type"] for part in result["content"]] == ["text", "image"]
     assert result["content"][1] == {"type": "image", "data": "QUJD", "mimeType": "image/png"} and "QUJD" not in result["content"][0]["text"]
+
+
+def test_mcp_server_shows_how_to_connect():
+    import servidor
+    text = servidor.config_text()
+    command = servidor.own_command()
+    assert "claude mcp add --transport stdio --scope user boardview -- " in text and "opencode mcp add --global boardview" in text
+    blocks = [json.loads(block) for block in ("{" + part.split("\n\n")[0] for part in text.split("\n{")[1:])]
+    assert blocks[0]["mcpServers"]["boardview"] == {"command": command[0], "args": command[1:]}
+    assert blocks[1]["mcp"]["servers"]["boardview"] == {"type": "local", "command": command}
+    assert str(len(servidor.TOOLS)) in text.splitlines()[0]
