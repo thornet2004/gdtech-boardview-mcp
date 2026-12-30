@@ -5,6 +5,30 @@
 > programa, veem a placa e o que está selecionado, seguem alimentações, leem o esquema em PDF e acompanham a
 > reparação. **Como ligar: [docs/LIGAR-A-IA.md](docs/LIGAR-A-IA.md).** Instala-se ao lado do original.
 
+## Começar em 5 minutos (Windows)
+
+1. **Tenha um assistente de IA instalado no computador.** Serve qualquer um destes: [Claude Desktop](https://claude.ai/download),
+   [Claude Code](https://code.claude.com), [OpenCode](https://opencode.ai) ou o ChatGPT para computador (Codex).
+   O ChatGPT do navegador não serve: só aceita servidores remotos.
+2. **Baixe o instalador** em **[Releases](../../releases/latest)**: `GDTech_BoardView_MCP_Setup_<versão>.exe`.
+3. **Instale.** No fim, deixe marcada a opção «Ligar aos assistentes de IA instalados»: o instalador procura os
+   quatro e liga-se sozinho aos que encontrar. Não mexe no GDTech BoardView original, se o tiver.
+4. **Feche o assistente por completo e abra de novo**, para ele ver as ferramentas novas.
+5. **Peça-lhe «abre o boardview»**, carregue a placa na janela que abrir e converse sobre a reparação.
+
+Exemplos do que pedir, com a placa aberta:
+
+- «Que componente é o U7?»
+- «Mostra-me a rede NVVDD» ou «clica no pino 2 da L24».
+- «Segue a alimentação de 3V3 a partir do conector.»
+- «Monta a lista para caçar o curto em PP3V3_S5.»
+- «Procura o U7 no esquema e mostra-me essa página.»
+- «Guarda uma nota: Q12 trocado, continua em curto.»
+
+Instalou o assistente depois do programa? No GDTech BoardView MCP, **Ferramentas → Ligar a assistente de IA...**
+faz a mesma ligação a qualquer momento. Sem assistente nenhum, o programa funciona como um boardview normal.
+Ligação à mão, Linux e resolução de problemas: [docs/LIGAR-A-IA.md](docs/LIGAR-A-IA.md).
+
 Visualizador de **boardview** gratuito e de código aberto, para quem conserta placas — placas de vídeo,
 placas-mãe, notebooks. Abre os formatos mais comuns (.tvw, .fz, .brd, .bdv, .cad, .bvr, .cst, .pcb...),
 mostra o **esquema em PDF** lado a lado e tem ferramentas de bancada: caçar curto, seguir a rede, notas,
@@ -21,14 +45,16 @@ Criado por **GDTech Informática** — [YouTube](https://youtube.com/GDTechinfor
 
 ## Download
 
-Pegue a versão mais nova em **[Releases](../../releases/latest)**:
+Em **[Releases](../../releases/latest)** desta edição:
 
 | Arquivo | Para quem |
 |---|---|
-| `GDTech_BoardView_Setup_<versão>.exe` | **Windows 10/11** — instalador (atalhos e "Abrir com" dos boardviews). Não precisa de administrador. |
-| `GDTech_BoardView_<versão>_portatil.exe` | Windows — roda direto, sem instalar |
-| `GDTech_BoardView-<versão>-x86_64.AppImage` | **Linux** (Mint, Ubuntu, Debian, Fedora...) — veja abaixo |
-| `GDTech_BoardView_<versão>.zip` | Windows e Linux — instala com um Python próprio (`INSTALAR.bat` / `INSTALAR_LINUX.sh`) e traz o **manual em PDF** |
+| `GDTech_BoardView_MCP_Setup_<versão>.exe` | **Windows 10/11** — instalador: o programa e o servidor MCP na mesma pasta, atalhos e a ligação aos assistentes. |
+
+**Linux e outras formas de instalar:** esta edição roda a partir do código (`run.sh` ou `run.bat`, ver «Rodar pelo
+código» mais abaixo); o servidor MCP é o `mcp/servidor.py`. O AppImage, o `.exe` portátil e o `.zip`
+com Python próprio existem para o programa original, sem a ponte de IA, em
+[GDTechinfo/gdtech-boardview](https://github.com/GDTechinfo/gdtech-boardview/releases).
 
 **AppImage no Linux:** botão direito no arquivo → Propriedades → Permissões → marque *Permitir execução* e dê
 dois cliques. Pelo terminal: `chmod +x GDTech_BoardView-*.AppImage && ./GDTech_BoardView-*.AppImage`.
