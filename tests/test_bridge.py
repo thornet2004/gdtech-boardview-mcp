@@ -363,3 +363,35 @@ def test_assistants_opencode(fake_machine, monkeypatch):
     assert [o.state for o in assistants.connect(command)] == ["ja"] and len(calls) == 1
     assert [o.state for o in assistants.disconnect(command)] == ["desligado"]
     assert json.loads(config.read_text(encoding="utf-8")) == {"provider": {"p": 1}, "mcp": {"servers": {}}}
+
+
+def test_assistants_chatgpt_codex(fake_machine, monkeypatch):
+    from gdboard import assistants
+    tomllib = pytest.importorskip("tomllib")
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    folder = fake_machine / ".codex"
+    folder.mkdir()
+    config = folder / "config.toml"
+    original = ('model = "gpt"\n\n[mcp_servers.node_repl]\ncommand = "node"\nargs = ["repl.js"]\n\n'
+                '[mcp_servers.node_repl.env]\nA = "1"\n\n[projects.\'C:\\x\']\ntrust_level = "trusted"\n')
+    config.write_text(original, encoding="utf-8", newline="")
+    command = [str(fake_machine / "GDTech BoardView MCP" / "GDTech_BoardView_MCP.exe")]
+
+    assert [(o.assistant, o.state) for o in assistants.connect(command)] == [("ChatGPT / Codex", "ligado")]
+    data = tomllib.loads(config.read_text(encoding="utf-8"))
+    assert data["mcp_servers"]["boardview"] == {"command": command[0], "args": []}
+    assert data["mcp_servers"]["node_repl"] == {"command": "node", "args": ["repl.js"], "env": {"A": "1"}}
+    assert data["model"] == "gpt" and data["projects"] == {"C:\\x": {"trust_level": "trusted"}}
+    assert (folder / "config.toml.antes-boardview.bak").read_text(encoding="utf-8") == original
+    assert [o.state for o in assistants.connect(command)] == ["ja"]
+    # outra instalação por cima: troca a entrada, sem a duplicar
+    other = ["python", "-u", "x/servidor.py"]
+    assert [o.state for o in assistants.connect(other)] == ["ligado"]
+    assert tomllib.loads(config.read_text(encoding="utf-8"))["mcp_servers"]["boardview"] == {"command": "python", "args": ["-u", "x/servidor.py"]}
+    assert assistants.disconnect(command) == []
+    assert [o.state for o in assistants.disconnect(other)] == ["desligado"]
+    assert tomllib.loads(config.read_text(encoding="utf-8")) == tomllib.loads(original)
+    # ficheiro estragado: não toca
+    config.write_text("isto = = não é TOML", encoding="utf-8")
+    assert [o.state for o in assistants.connect(command)] == ["falhou"]
+    assert config.read_text(encoding="utf-8") == "isto = = não é TOML"

@@ -28,7 +28,8 @@ Instala-se ao lado do original, sem lhe mexer.
 
 ### Ligar a um assistente de IA
 
-O instalador liga-se sozinho ao Claude Desktop, ao Claude Code e ao OpenCode que encontrar no computador. A
+O instalador liga-se sozinho ao Claude Desktop, ao Claude Code, ao OpenCode e ao ChatGPT para computador (Codex)
+que encontrar. A
 qualquer momento, no programa: **Ferramentas → Ligar a assistente de IA...**. Depois reinicia o assistente e
 pede-lhe «abre o boardview».
 
@@ -72,6 +73,18 @@ Definições → Programador → Editar configuração, e reiniciar a aplicaçã
   }}
 }}
 ```
+
+### ChatGPT para computador / Codex
+
+No `~/.codex/config.toml` (partilhado pela aplicação ChatGPT do computador, pelo Codex CLI e pela extensão):
+
+```toml
+[mcp_servers.boardview]
+command = '{exe}'
+args = []
+```
+
+O ChatGPT do navegador não serve: só aceita servidores MCP remotos.
 
 ### Depois de ligar
 

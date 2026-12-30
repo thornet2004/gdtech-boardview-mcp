@@ -104,7 +104,7 @@ curto, aponta e marca peças na placa e guarda notas.
 - `ferramenta.json` (na raiz) — manifesto para a MeisterCode: a pasta do projeto instala-se como ferramenta.
 
 **Para ligar: no programa, Ferramentas → «Ligar a assistente de IA...»** — encontra o Claude Desktop, o Claude
-Code e o OpenCode instalados e regista-se neles (`gdboard/assistants.py`). À mão e resolução de problemas:
+Code, o OpenCode e o ChatGPT/Codex instalados e regista-se neles (`gdboard/assistants.py`). À mão e resolução de problemas:
 [docs/LIGAR-A-IA.md](docs/LIGAR-A-IA.md).
 `python mcp/servidor.py config` (ou abrir o `GDTech_BoardView_MCP.exe` com dois cliques) mostra os exemplos de
 configuração já com os caminhos da máquina.

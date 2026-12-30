@@ -290,12 +290,14 @@ def config_text():
     desktop = json.dumps({"mcpServers": {"boardview": {"command": command[0], "args": command[1:]}}}, indent=2, ensure_ascii=False)
     opencode = json.dumps({"$schema": "https://opencode.ai/config.json",
                            "mcp": {"servers": {"boardview": {"type": "local", "command": command}}}}, indent=2, ensure_ascii=False)
+    lit = lambda v: "'" + v + "'" if "'" not in v else json.dumps(v, ensure_ascii=False)  # noqa: E731
+    codex = "[mcp_servers.boardview]\ncommand = %s\nargs = [%s]\n" % (lit(command[0]), ", ".join(lit(p) for p in command[1:]))
     return f"""GDTech BoardView — servidor MCP {VERSION} ({len(TOOLS)} ferramentas)
 
 Este programa liga um assistente de IA ao GDTech BoardView. Não se usa sozinho: é o assistente que o chama.
 
 O mais simples: no GDTech BoardView, menu Ferramentas → «Ligar a assistente de IA...». Ele encontra o
-Claude Desktop, o Claude Code e o OpenCode instalados e liga-se sozinho. À mão, é assim:
+Claude Desktop, o Claude Code, o OpenCode e o ChatGPT/Codex instalados e liga-se sozinho. À mão, é assim:
 
 Claude Code (um comando, vale para todos os projetos):
   claude mcp add --transport stdio --scope user boardview -- {quoted}
@@ -309,6 +311,8 @@ OpenCode (um comando; sem --global fica só no projeto atual):
 ou à mão, no opencode.json do projeto ou no global (~/.config/opencode/opencode.json):
 {opencode}
 
+ChatGPT para computador / Codex (acrescentar ao ~/.codex/config.toml):
+{codex}
 Depois de ligar, reinicia o assistente e pede-lhe: «abre o boardview».
 """
 

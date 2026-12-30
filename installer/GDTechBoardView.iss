@@ -38,7 +38,7 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos:"
-Name: "ligaria"; Description: "Ligar aos assistentes de IA instalados (Claude Desktop, Claude Code, OpenCode)"; GroupDescription: "Assistente de IA:"
+Name: "ligaria"; Description: "Ligar aos assistentes de IA instalados (Claude, OpenCode, ChatGPT/Codex)"; GroupDescription: "Assistente de IA:"
 Name: "assoc"; Description: "Abrir boardviews (.tvw, .fz, .bdv, .bvr, .cae, .cst, .bv…) com o GDTech BoardView MCP"; GroupDescription: "Arquivos:"; Flags: unchecked
 Name: "openwith"; Description: "Mostrar no ""Abrir com"" também para .brd, .cad, .pcb, .asc (sem trocar o programa padrão)"; GroupDescription: "Arquivos:"
 

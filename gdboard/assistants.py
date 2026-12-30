@@ -1,9 +1,11 @@
-"""Ligar o servidor MCP aos assistentes de IA instalados (Claude Desktop, Claude Code e OpenCode).
+"""Ligar o servidor MCP aos assistentes de IA instalados (Claude Desktop, Claude Code, OpenCode e ChatGPT/Codex).
 
 Sem Qt: só biblioteca padrão. Procura cada assistente na máquina e regista nele o servidor "boardview":
 - Claude Desktop: claude_desktop_config.json (chave mcpServers);
 - Claude Code: o comando "claude mcp add"; sem ele, o ~/.claude.json (chave mcpServers);
-- OpenCode: o comando "opencode mcp add --global" (o da linha de comandos ou o que vem com o OpenCode Desktop).
+- OpenCode: o comando "opencode mcp add --global" (o da linha de comandos ou o que vem com o OpenCode Desktop);
+- ChatGPT / Codex: o ~/.codex/config.toml (tabela mcp_servers), que a aplicação ChatGPT do computador, o Codex
+  CLI e a extensão do Codex partilham. O ChatGPT do navegador só aceita servidores remotos: não é abrangido.
 
 Antes de mexer num ficheiro de configuração guarda uma cópia ao lado (<nome>.antes-boardview.bak, só na primeira
 vez). Um ficheiro que não seja JSON válido não é tocado.
@@ -13,6 +15,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +30,8 @@ NEEDED = ("Não encontrei nenhum assistente de IA neste computador.\n\n"
           "Para ligar é preciso ter instalado um destes programas:\n"
           "  •  Claude Desktop — https://claude.ai/download\n"
           "  •  Claude Code — https://code.claude.com\n"
-          "  •  OpenCode — https://opencode.ai\n\n"
+          "  •  OpenCode — https://opencode.ai\n"
+          "  •  ChatGPT para computador (Codex) — https://chatgpt.com/codex\n\n"
           "Depois de instalar, volte a Ferramentas → Ligar a assistente de IA.")
 
 
@@ -262,6 +266,65 @@ def _opencode(command, connect):
     return Outcome("OpenCode", "falhou", _last_line(text) or f"o comando saiu com o código {code}")
 
 
+# ------------------------------------------------------------------------------------- ChatGPT / Codex
+def codex_config():
+    return os.path.join(os.environ.get("CODEX_HOME") or os.path.join(_home(), ".codex"), "config.toml")
+
+
+def _toml_string(value):
+    return "'" + value + "'" if "'" not in value and "\n" not in value else json.dumps(value, ensure_ascii=False)
+
+
+def _toml_block(command):
+    return (f"[mcp_servers.{NAME}]\ncommand = {_toml_string(command[0])}\n"
+            f"args = [{', '.join(_toml_string(part) for part in command[1:])}]\n")
+
+
+_TOML_BLOCK = re.compile(r"(?ms)^[ \t]*\[mcp_servers\.%s(?:\.[^\]\n]*)?\][^\n]*\n.*?(?=^[ \t]*\[|\Z)" % NAME)
+
+
+def _toml_check(text):
+    """Confirma que o texto continua a ser TOML válido (quando o Python traz o leitor) e devolve a nossa entrada."""
+    try:
+        import tomllib
+    except ImportError:                                                     # Python 3.10: sem leitor, confia no texto
+        return None
+    return (tomllib.loads(text).get("mcp_servers") or {}).get(NAME)
+
+
+def _chatgpt(command, connect):
+    path, label = codex_config(), "ChatGPT / Codex"
+    if not os.path.isdir(os.path.dirname(path)):
+        return None
+    try:
+        text = ""
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8-sig", newline="") as f:
+                text = f.read()
+        current = _toml_check(text)
+        ours = isinstance(current, dict) and _same(current.get("command", ""), command[0]) and list(current.get("args") or []) == command[1:]
+        if current is None and _TOML_BLOCK.search(text):                    # sem leitor de TOML: compara o texto
+            ours = _toml_block(command).strip() in text.replace("\r\n", "\n")
+        if connect and ours:
+            return Outcome(label, "ja")
+        if not connect and not ours:
+            return None
+        eol = "\r\n" if "\r\n" in text else "\n"
+        rest = _TOML_BLOCK.sub("", text)
+        if connect:
+            rest = rest.rstrip() + (eol * 2 if rest.strip() else "") + _toml_block(command).replace("\n", eol)
+        _toml_check(rest)                                                   # estragaria o ficheiro? então não escreve
+        if os.path.isfile(path) and not os.path.exists(path + BACKUP):
+            shutil.copy2(path, path + BACKUP)
+        temp = path + ".tmp-boardview"
+        with open(temp, "w", encoding="utf-8", newline="") as f:
+            f.write(rest)
+        os.replace(temp, path)
+        return Outcome(label, "ligado" if connect else "desligado")
+    except (OSError, ValueError) as exc:
+        return Outcome(label, "falhou", f"{path}: {exc}")
+
+
 # ------------------------------------------------------------------------------------- tudo junto
 def _summary(assistant, states, errors, connect):
     if errors and not any(states):
@@ -272,18 +335,21 @@ def _summary(assistant, states, errors, connect):
     return None if not connect else Outcome(assistant, "falhou", "; ".join(errors) or "nada foi alterado")
 
 
+STEPS = (_desktop, _claude_code, _opencode, _chatgpt)
+
+
 def connect(command=None):
     """Liga o servidor a todos os assistentes encontrados. Lista de Outcome (vazia: nenhum assistente instalado)."""
     command = command or server_command()
     if not command:
         raise RuntimeError("Esta instalação não traz o servidor MCP (falta o " + MCP_EXE + " ao lado do programa).")
-    return [out for out in (step(command, True) for step in (_desktop, _claude_code, _opencode)) if out]
+    return [out for out in (step(command, True) for step in STEPS) if out]
 
 
 def disconnect(command=None):
     """Tira o servidor dos assistentes, só onde a entrada aponta para esta instalação."""
     command = command or server_command() or [os.path.join(os.path.dirname(os.path.abspath(sys.executable)), MCP_EXE)]
-    return [out for out in (step(command, False) for step in (_desktop, _claude_code, _opencode)) if out]
+    return [out for out in (step(command, False) for step in STEPS) if out]
 
 
 def report(outcomes):
