@@ -26,7 +26,15 @@ Instala-se ao lado do original, sem lhe mexer.
 | `GDTech_BoardView-*-x86_64.AppImage` | **Linux** — o programa; o servidor MCP corre do código (ver abaixo) |
 | `GDTech_BoardView_*.zip` | Windows e Linux — instala com um Python próprio e traz o código, o servidor MCP e o manual |
 
-### Ligar ao Claude Code
+### Ligar a um assistente de IA
+
+O instalador liga-se sozinho ao Claude Desktop, ao Claude Code e ao OpenCode que encontrar no computador. A
+qualquer momento, no programa: **Ferramentas → Ligar a assistente de IA...**. Depois reinicia o assistente e
+pede-lhe «abre o boardview».
+
+À mão, ou noutro assistente, é assim:
+
+### Claude Code
 
 ```
 claude mcp add --transport stdio --scope user boardview -- "{exe}"
@@ -34,7 +42,7 @@ claude mcp add --transport stdio --scope user boardview -- "{exe}"
 
 Confirma com `claude mcp list` ou, dentro do Claude Code, com `/mcp`.
 
-### Ligar ao OpenCode
+### OpenCode
 
 ```
 opencode mcp add --global boardview -- "{exe}"
@@ -53,7 +61,7 @@ Ou no `opencode.json`:
 }}
 ```
 
-### Ligar ao Claude Desktop
+### Claude Desktop
 
 Definições → Programador → Editar configuração, e reiniciar a aplicação:
 
@@ -67,7 +75,7 @@ Definições → Programador → Editar configuração, e reiniciar a aplicaçã
 
 ### Depois de ligar
 
-Reinicia o assistente e pede-lhe «abre o boardview». Carrega a placa na janela e fala com ele como com um colega
+Pede ao assistente «abre o boardview». Carrega a placa na janela e fala com ele como com um colega
 de bancada: «tenho curto na NVVDD, por onde começo?», «o que é o U7?», «mostra-me isto no esquema».
 
 No Menu Iniciar, **GDTech BoardView MCP → Ligar a um assistente de IA** mostra estes exemplos com o caminho certo

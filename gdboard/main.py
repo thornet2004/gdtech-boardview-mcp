@@ -541,6 +541,8 @@ class MainWindow(QMainWindow):
         tm.addAction(QAction("Editor de tema...", self, triggered=self.edit_theme))
         tm.addAction(QAction("Atalhos de teclado e mouse...", self, triggered=self.edit_keybindings))
         tm.addSeparator()
+        tm.addAction(QAction("Ligar a assistente de IA...", self, triggered=lambda: connect_assistants(self)))
+        tm.addSeparator()
         tm.addAction(QAction("Preferências...", self, shortcut="Ctrl+,", triggered=self.edit_prefs))
 
         hm = mb.addMenu("A&juda")
@@ -1815,8 +1817,29 @@ def save_prefs(settings, prefs):
         settings.setValue("prefs/" + k, v)
 
 
+def connect_assistants(parent=None):
+    """Ferramentas → Ligar a assistente de IA: regista o servidor MCP no Claude Desktop, no Claude Code e no
+    OpenCode que estiverem instalados e diz o que fez (ou que é preciso instalar um deles)."""
+    from . import assistants
+    try:
+        outcomes = assistants.connect()
+    except Exception as exc:  # noqa
+        QMessageBox.warning(parent, "Ligar a assistente de IA", str(exc))
+        return
+    text = assistants.report(outcomes)
+    failed = not outcomes or not all(out.ok for out in outcomes)
+    (QMessageBox.warning if failed else QMessageBox.information)(parent, "Ligar a assistente de IA", text)
+
+
 def main():
     os.environ.setdefault("PYOPENGL_ERROR_CHECKING", "0")
+    if "--desligar-ia" in sys.argv[1:]:                # desinstalador: tira o servidor MCP dos assistentes, sem janela
+        try:
+            from . import assistants
+            assistants.disconnect()
+        except Exception:  # noqa
+            pass
+        return
     from PySide6.QtGui import QSurfaceFormat
     settings = QSettings(ORG, APP_NAME)
     prefs = load_prefs(settings)
@@ -1842,6 +1865,10 @@ def main():
         app.setWindowIcon(app_icon())
     except Exception:  # noqa
         pass
+    if "--ligar-ia" in sys.argv[1:]:                   # instalador: liga aos assistentes, mostra o resultado e sai
+        apply_dark(app)
+        connect_assistants()
+        return
     files = [a for a in sys.argv[1:] if os.path.isfile(a)]
     # já tem uma janela aberta? manda os arquivos para ela (abrem em abas) e sai
     try:

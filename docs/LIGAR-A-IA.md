@@ -24,6 +24,22 @@ Se instalaste «só para mim», está em `%LOCALAPPDATA%\Programs\GDTech BoardVi
 abre **Menu Iniciar → GDTech BoardView MCP → Ligar a um assistente de IA**: mostra estes mesmos exemplos já com o
 caminho certo da tua máquina, prontos a copiar.
 
+## O mais simples: o programa liga-se sozinho
+
+No GDTech BoardView MCP, abre **Ferramentas → Ligar a assistente de IA...**. O programa procura o Claude Desktop,
+o Claude Code e o OpenCode neste computador, liga-se a todos os que encontrar e diz o que fez. Se não houver
+nenhum, avisa que é preciso instalar um deles. O instalador do Windows faz o mesmo no fim da instalação (opção
+«Ligar aos assistentes de IA instalados», que vem marcada).
+
+Depois fecha o assistente por completo, abre-o de novo e pede-lhe «abre o boardview».
+
+O que ele altera, para saberes: acrescenta a entrada `boardview` à configuração de cada assistente
+(`claude_desktop_config.json` no Claude Desktop, `~/.claude.json` no Claude Code, `opencode.json` global no
+OpenCode) e não mexe no resto. Antes de alterar um ficheiro guarda uma cópia ao lado, com o nome a acabar em
+`.antes-boardview.bak`. Ao desinstalar, tira as entradas que criou.
+
+Se preferires fazer à mão, ou usas outro assistente, seguem as instruções de cada um.
+
 ## Claude Code
 
 Um comando, que fica a valer para todos os projetos:
@@ -119,8 +135,11 @@ de `.venv` se existir).
 ## Se não funcionar
 
 - **«O GDTech BoardView não está aberto»** — pede «abre o boardview» primeiro.
-- **O assistente não mostra as ferramentas `boardview_*`** — confirma o caminho do `.exe` na configuração e
-  reinicia o assistente por completo.
+- **O assistente não mostra as ferramentas `boardview_*`** — reinicia o assistente por completo (no Claude
+  Desktop, sair pelo ícone junto ao relógio, não só fechar a janela). Se continuar, repete Ferramentas → Ligar a
+  assistente de IA, ou confirma o caminho do `.exe` na configuração.
+- **«Ligar a assistente de IA» diz que não encontrou nenhum** — instala o Claude Desktop, o Claude Code ou o
+  OpenCode, abre-o uma vez e repete.
 - **«Abri o BoardView mas a ponte não respondeu»** — está a abrir outro programa que não esta edição. Indica o
   certo na variável de ambiente `GDBOARD_EXE`.
 - **Desligar a ponte** — abre o programa com a variável `GDBOARD_PONTE=0`.

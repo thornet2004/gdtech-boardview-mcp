@@ -267,3 +267,99 @@ def test_mcp_server_shows_how_to_connect():
     assert blocks[0]["mcpServers"]["boardview"] == {"command": command[0], "args": command[1:]}
     assert blocks[1]["mcp"]["servers"]["boardview"] == {"type": "local", "command": command}
     assert str(len(servidor.TOOLS)) in text.splitlines()[0]
+
+
+# ---------------------------------------------------------------------------- ligar aos assistentes
+@pytest.fixture
+def fake_machine(tmp_path, monkeypatch):
+    """Uma máquina de faz-de-conta: pasta pessoal, AppData e PATH vazios, para não tocar na configuração real."""
+    from gdboard import assistants
+    home = tmp_path / "casa"
+    home.mkdir()
+    for name, value in (("HOME", home), ("USERPROFILE", home), ("APPDATA", home / "AppData" / "Roaming"),
+                        ("LOCALAPPDATA", home / "AppData" / "Local"), ("XDG_CONFIG_HOME", home / ".config"),
+                        ("PATH", tmp_path / "vazio")):
+        monkeypatch.setenv(name, str(value))
+    monkeypatch.delenv("HOMEDRIVE", raising=False)
+    monkeypatch.delenv("HOMEPATH", raising=False)
+    monkeypatch.setattr(assistants, "_home", lambda: str(home))
+    return home
+
+
+def _desktop_folder(home):
+    from gdboard import assistants
+    if assistants.WINDOWS:
+        return home / "AppData" / "Roaming" / "Claude"
+    return (home / "Library" / "Application Support" / "Claude") if sys.platform == "darwin" else home / ".config" / "Claude"
+
+
+def test_assistants_none_installed(fake_machine):
+    from gdboard import assistants
+    assert assistants.connect(["servidor.exe"]) == []
+    assert "Claude Desktop" in assistants.report([]) and "OpenCode" in assistants.report([])
+    assert not list(fake_machine.rglob("*.json"))                      # não criou nada
+
+
+def test_assistants_claude_desktop_and_code(fake_machine):
+    from gdboard import assistants
+    folder = _desktop_folder(fake_machine)
+    folder.mkdir(parents=True)
+    config = folder / "claude_desktop_config.json"
+    config.write_text(json.dumps({"preferences": {"x": 1}, "mcpServers": {"outro": {"command": "o"}}}), encoding="utf-8")
+    code = fake_machine / ".claude.json"
+    code.write_text(json.dumps({"numStartups": 7}), encoding="utf-8")
+    command = [str(fake_machine / "GDTech BoardView MCP" / "GDTech_BoardView_MCP.exe")]
+
+    first = assistants.connect(command)
+    assert [(o.assistant, o.state) for o in first] == [("Claude Desktop", "ligado"), ("Claude Code", "ligado")]
+    data = json.loads(config.read_text(encoding="utf-8"))
+    assert data["preferences"] == {"x": 1} and data["mcpServers"]["outro"] == {"command": "o"}     # o resto fica
+    assert data["mcpServers"]["boardview"] == {"command": command[0], "args": []}
+    assert json.loads((folder / "claude_desktop_config.json.antes-boardview.bak").read_text(encoding="utf-8"))["mcpServers"] == {"outro": {"command": "o"}}
+    data = json.loads(code.read_text(encoding="utf-8"))
+    assert data["numStartups"] == 7 and data["mcpServers"]["boardview"]["command"] == command[0]
+    assert "abra de novo" in assistants.report(first)
+
+    assert [o.state for o in assistants.connect(command)] == ["ja", "ja"]
+    # outra instalação não desliga a nossa entrada; a nossa desliga e deixa o resto
+    assert assistants.disconnect(["outra.exe"]) == []
+    assert [o.state for o in assistants.disconnect(command)] == ["desligado", "desligado"]
+    assert json.loads(config.read_text(encoding="utf-8"))["mcpServers"] == {"outro": {"command": "o"}}
+    assert json.loads(code.read_text(encoding="utf-8")) == {"numStartups": 7, "mcpServers": {}}
+
+
+def test_assistants_leave_broken_config_alone(fake_machine):
+    from gdboard import assistants
+    folder = _desktop_folder(fake_machine)
+    folder.mkdir(parents=True)
+    config = folder / "claude_desktop_config.json"
+    config.write_text("{ isto não é JSON", encoding="utf-8")
+    out = assistants.connect(["servidor.exe"])
+    assert [(o.assistant, o.state) for o in out] == [("Claude Desktop", "falhou")]
+    assert config.read_text(encoding="utf-8") == "{ isto não é JSON"
+    assert "não foi possível" in assistants.report(out)
+
+
+def test_assistants_opencode(fake_machine, monkeypatch):
+    from gdboard import assistants
+    folder = fake_machine / ".config" / "opencode"
+    folder.mkdir(parents=True)
+    config = folder / "opencode.json"
+    config.write_text(json.dumps({"provider": {"p": 1}}), encoding="utf-8")
+    command = [str(fake_machine / "GDTech_BoardView_MCP.exe")]
+    # instalado mas sem o comando: não adivinha o formato, diz para ligar à mão
+    assert [(o.assistant, o.state) for o in assistants.connect(command)] == [("OpenCode", "falhou")]
+    calls = []
+
+    def run(cmd):
+        calls.append(cmd)
+        config.write_text(json.dumps({"provider": {"p": 1}, "mcp": {"servers": {"boardview": {"type": "local", "command": cmd[cmd.index("--") + 1:]}}}}), encoding="utf-8")
+        return 0, "ok"
+
+    monkeypatch.setattr(assistants, "opencode_cli", lambda: "opencode")
+    monkeypatch.setattr(assistants, "_run", run)
+    assert [(o.assistant, o.state) for o in assistants.connect(command)] == [("OpenCode", "ligado")]
+    assert calls == [["opencode", "mcp", "add", "--global", "boardview", "--", command[0]]]
+    assert [o.state for o in assistants.connect(command)] == ["ja"] and len(calls) == 1
+    assert [o.state for o in assistants.disconnect(command)] == ["desligado"]
+    assert json.loads(config.read_text(encoding="utf-8")) == {"provider": {"p": 1}, "mcp": {"servers": {}}}

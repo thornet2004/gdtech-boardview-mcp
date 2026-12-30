@@ -38,6 +38,7 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos:"
+Name: "ligaria"; Description: "Ligar aos assistentes de IA instalados (Claude Desktop, Claude Code, OpenCode)"; GroupDescription: "Assistente de IA:"
 Name: "assoc"; Description: "Abrir boardviews (.tvw, .fz, .bdv, .bvr, .cae, .cst, .bv…) com o GDTech BoardView MCP"; GroupDescription: "Arquivos:"; Flags: unchecked
 Name: "openwith"; Description: "Mostrar no ""Abrir com"" também para .brd, .cad, .pcb, .asc (sem trocar o programa padrão)"; GroupDescription: "Arquivos:"
 
@@ -82,6 +83,11 @@ Root: HKA; Subkey: "Software\Classes\{#MyProgId}\shell\open\command"; ValueType:
 #emit OpenWith(".asc")
 
 [Run]
+; regista o servidor MCP nos assistentes que encontrar e mostra o que fez (na conta de quem instala, não na do administrador)
+Filename: "{app}\{#MyAppExe}"; Parameters: "--ligar-ia"; StatusMsg: "A ligar aos assistentes de IA..."; Tasks: ligaria; Flags: runasoriginaluser skipifsilent
 ; abre o programa no fim da instalação
 Filename: "{app}\{#MyAppExe}"; Description: "Abrir o GDTech BoardView MCP"; Flags: nowait postinstall
-Filename: "{app}\{#MyMcpExe}"; Description: "Ver como ligar a um assistente de IA (Claude, OpenCode…)"; Flags: nowait postinstall unchecked
+
+[UninstallRun]
+; tira o servidor dos assistentes (só as entradas que apontam para esta instalação)
+Filename: "{app}\{#MyAppExe}"; Parameters: "--desligar-ia"; RunOnceId: "DesligarIA"; Flags: skipifdoesntexist

@@ -294,6 +294,9 @@ def config_text():
 
 Este programa liga um assistente de IA ao GDTech BoardView. Não se usa sozinho: é o assistente que o chama.
 
+O mais simples: no GDTech BoardView, menu Ferramentas → «Ligar a assistente de IA...». Ele encontra o
+Claude Desktop, o Claude Code e o OpenCode instalados e liga-se sozinho. À mão, é assim:
+
 Claude Code (um comando, vale para todos os projetos):
   claude mcp add --transport stdio --scope user boardview -- {quoted}
   (confirmar com: claude mcp list)
